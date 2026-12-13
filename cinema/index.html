@@ -1,1 +1,134 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+
+<meta name="viewport"
+      content="width=device-width, initial-scale=1.0">
+
+<title>PARISE SYNC CINEMA</title>
+
+<style>
+
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+
+    html, body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #000;
+    }
+
+    video {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        background: #000;
+        pointer-events: none;
+    }
+
+</style>
+</head>
+
+<body>
+
+<video id="cinema"
+       autoplay
+       muted
+       loop
+       playsinline
+       preload="auto"
+       disablepictureinpicture>
+
+    <source
+        src="videoplayback (1).mp4"
+        type="video/mp4">
+
+</video>
+
+<script>
+
+const video = document.getElementById("cinema");
+
+const params = new URLSearchParams(
+    window.location.search
+);
+
+// Shared UTC starting timestamp (seconds).
+const epoch = Number(params.get("start")) || 0;
+
+// Maximum tolerated difference in seconds.
+const tolerance = 0.75;
+
+video.muted = true;
+video.volume = 0;
+video.controls = false;
+video.loop = true;
+
+function syncVideo() {
+
+    if (!Number.isFinite(video.duration)
+        || video.duration <= 0) {
+        return;
+    }
+
+    const now = Date.now() / 1000;
+
+    const elapsed = Math.max(0, now - epoch);
+
+    const target = elapsed % video.duration;
+
+    const difference = Math.abs(
+        video.currentTime - target
+    );
+
+    if (difference > tolerance) {
+        video.currentTime = target;
+    }
+
+    if (video.paused) {
+
+        const attempt = video.play();
+
+        if (attempt !== undefined) {
+            attempt.catch(function() {});
+        }
+
+    }
+
+}
+
+video.addEventListener(
+    "loadedmetadata", syncVideo
+);
+
+video.addEventListener(
+    "canplay", syncVideo
+);
+
+document.addEventListener(
+    "visibilitychange", syncVideo
+);
+
+document.addEventListener(
+    "click", syncVideo
+);
+
+// Periodic synchronization.
+setInterval(syncVideo, 2000);
+
+syncVideo();
+
+</script>
+
+</body>
+</html>
+
